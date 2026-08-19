@@ -19,6 +19,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setMouseThrough: (through: boolean) => ipcRenderer.invoke('set-mouse-through', through),
   getMouseThrough: () => ipcRenderer.invoke('get-mouse-through'),
   
+  // 任务栏显示模式（类似 TrafficMonitor）
+  setTaskbarMode: (enabled: boolean) => ipcRenderer.invoke('set-taskbar-mode', enabled),
+  getTaskbarMode: () => ipcRenderer.invoke('get-taskbar-mode'),
+  
   // API 余额查询
   fetchBalance: (provider: string, apiKey: string) => ipcRenderer.invoke('fetch-balance', provider, apiKey),
   fetchUsage: (provider: string, apiKey: string) => ipcRenderer.invoke('fetch-usage', provider, apiKey),

@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   autoLaunch: false,
   taskbarPinned: true,
   mouseThrough: false,
+  taskbarMode: false,
 }
 
 interface SettingsContextType {
@@ -33,6 +34,7 @@ interface SettingsContextType {
   reorderAccounts: (ids: string[]) => void
   toggleTaskbarPinned: () => void
   toggleMouseThrough: () => void
+  toggleTaskbarMode: () => void
 }
 
 const SettingsContext = createContext<SettingsContextType>({
@@ -50,6 +52,7 @@ const SettingsContext = createContext<SettingsContextType>({
   reorderAccounts: () => {},
   toggleTaskbarPinned: () => {},
   toggleMouseThrough: () => {},
+  toggleTaskbarMode: () => {},
 })
 
 const STORAGE_KEY = 'api-monitor-settings'
@@ -70,6 +73,7 @@ function migrate(data: any): AppSettings {
   merged.autoLaunch = data.autoLaunch === true
   merged.taskbarPinned = data.taskbarPinned !== undefined ? data.taskbarPinned : true
   merged.mouseThrough = data.mouseThrough || false
+  merged.taskbarMode = data.taskbarMode || false
   merged.style = ['default', 'brutalist', 'editorial', 'luxury', 'paper', 'neon'].includes(data.style)
     ? data.style
     : 'default'
@@ -106,7 +110,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       window.electronAPI?.getAutoLaunch(),
       window.electronAPI?.getTaskbarPinned(),
       window.electronAPI?.getMouseThrough(),
-    ]).then(([fileData, autoLaunch, taskbarPinned, mouseThrough]) => {
+      window.electronAPI?.getTaskbarMode(),
+    ]).then(([fileData, autoLaunch, taskbarPinned, mouseThrough, taskbarMode]) => {
       const base = fileData ? migrate(fileData) : settingsRef.current
       if (typeof autoLaunch === 'boolean') {
         base.autoLaunch = autoLaunch
@@ -116,6 +121,9 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       }
       if (typeof mouseThrough === 'boolean') {
         base.mouseThrough = mouseThrough
+      }
+      if (typeof taskbarMode === 'boolean') {
+        base.taskbarMode = taskbarMode
       }
       setSettings(base)
       settingsRef.current = base
@@ -182,6 +190,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     if (!initializedRef.current) return
     window.electronAPI?.setMouseThrough(settings.mouseThrough)
   }, [settings.mouseThrough])
+
+  // 任务栏显示模式
+  useEffect(() => {
+    if (!initializedRef.current) return
+    window.electronAPI?.setTaskbarMode(settings.taskbarMode)
+  }, [settings.taskbarMode])
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings(prev => ({ ...prev, ...patch }))
@@ -262,13 +276,17 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setSettings(prev => ({ ...prev, mouseThrough: !prev.mouseThrough }))
   }, [])
 
+  const toggleTaskbarMode = useCallback(() => {
+    setSettings(prev => ({ ...prev, taskbarMode: !prev.taskbarMode }))
+  }, [])
+
   return (
     <SettingsContext.Provider value={{
       settings, updateSettings, resetSettings,
       addAccount, removeAccount, updateAccount,
       saveToApp, exportToFile, loadFromFile,
       togglePin, isPinned, reorderAccounts,
-      toggleTaskbarPinned, toggleMouseThrough,
+      toggleTaskbarPinned, toggleMouseThrough, toggleTaskbarMode,
     }}>
       {children}
     </SettingsContext.Provider>

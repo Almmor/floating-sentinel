@@ -7,6 +7,7 @@
 ## 核心特性
 
 - **Windows 任务栏固定** - 一键将应用固定到 Windows 任务栏
+- **任务栏显示（类似 TrafficMonitor）** - 将余额信息真正嵌入 Windows 任务栏显示
 - **鼠标穿透** - 启用后鼠标事件穿透窗口，观看视频时也能保持监控
 - **透明背景** - 支持毛玻璃透明效果，悬浮在桌面不遮挡内容
 - **悬浮置顶** - 窗口始终在最上层显示
@@ -89,6 +90,18 @@ floating-sentinel/
 
 ```typescript
 app.setAppUserModelId('com.floating.sentinel')
+```
+
+### 任务栏显示（类似 TrafficMonitor）
+
+将窗口真正嵌入 Windows 任务栏（`Shell_TrayWnd`），在任务栏上显示各账户余额，任务栏会为窗口腾出空间，效果与 TrafficMonitor 一致。实现依赖 `resources/taskbar-embed.exe`（C# 编译的 Win32 辅助工具，通过 `SetParent` 将窗口挂载到任务栏）。
+
+```typescript
+// 嵌入任务栏
+execFile('taskbar-embed.exe', [hwnd, 'embed'])
+
+// 退出任务栏
+execFile('taskbar-embed.exe', [hwnd, 'detach'])
 ```
 
 ### 鼠标穿透

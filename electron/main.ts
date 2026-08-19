@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, dialog, shell, safeStorage, screen } from 'electron'
 import path from 'path'
 import fs from 'fs'
+import { execFile } from 'child_process'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -144,6 +145,75 @@ function getMouseThrough(): boolean {
   return isMouseThrough
 }
 
+// ── 任务栏显示模式（类似 TrafficMonitor，真正嵌入 Shell_TrayWnd）──
+let isTaskbarMode = false
+
+function getEmbedToolPath(): string {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, 'taskbar-embed.exe')
+  }
+  return path.join(__dirname, '../resources/taskbar-embed.exe')
+}
+
+function runEmbedTool(hwnd: string, mode: 'embed' | 'detach'): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile(getEmbedToolPath(), [hwnd, mode], { timeout: 8000 }, (error, stdout, stderr) => {
+      if (error) {
+        console.error(`[API Monitor] ${mode === 'embed' ? '嵌入' : '退出'}任务栏失败:`, stderr || error.message)
+        resolve(false)
+      } else {
+        console.log('[API Monitor]', stdout.trim())
+        resolve(true)
+      }
+    })
+  })
+}
+
+function getWindowHwnd(): string {
+  if (!mainWindow) return ''
+  const buf = mainWindow.getNativeWindowHandle()
+  if (buf.length >= 8) {
+    return buf.readBigUInt64LE(0).toString()
+  }
+  return buf.readUInt32LE(0).toString()
+}
+
+async function setTaskbarMode(enabled: boolean): Promise<boolean> {
+  if (!mainWindow) return false
+  try {
+    const hwnd = getWindowHwnd()
+    if (!hwnd) return false
+
+    if (enabled) {
+      mainWindow.setMinimumSize(100, 36)
+      const ok = await runEmbedTool(hwnd, 'embed')
+      if (!ok) {
+        mainWindow.setMinimumSize(220, 120)
+        return false
+      }
+      isTaskbarMode = true
+      mainWindow.setAlwaysOnTop(true, 'screen-saver')
+      mainWindow.setSkipTaskbar(true)
+      console.log('[API Monitor] 任务栏显示模式已启用（已嵌入任务栏）')
+    } else {
+      await runEmbedTool(hwnd, 'detach')
+      mainWindow.setMinimumSize(220, 120)
+      mainWindow.setAlwaysOnTop(true)
+      mainWindow.setSkipTaskbar(false)
+      isTaskbarMode = false
+      console.log('[API Monitor] 任务栏显示模式已禁用')
+    }
+    return true
+  } catch (error) {
+    console.error('[API Monitor] 设置任务栏显示模式失败:', error)
+    return false
+  }
+}
+
+function getTaskbarMode(): boolean {
+  return isTaskbarMode
+}
+
 function createTrayIcon(): Tray {
   // 创建 16x16 的简单图标 (用 nativeImage 生成)
   const icon = nativeImage.createFromDataURL(
@@ -256,6 +326,15 @@ ipcMain.handle('set-mouse-through', (_event, through: boolean) => {
 
 ipcMain.handle('get-mouse-through', () => {
   return getMouseThrough()
+})
+
+// 任务栏显示模式 IPC
+ipcMain.handle('set-taskbar-mode', (_event, enabled: boolean) => {
+  return setTaskbarMode(enabled)
+})
+
+ipcMain.handle('get-taskbar-mode', () => {
+  return getTaskbarMode()
 })
 
 ipcMain.handle('minimize-window', () => {
@@ -545,6 +624,11 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   isQuitting = true
+  // 退出前若仍嵌入任务栏，先恢复窗口
+  if (isTaskbarMode && mainWindow) {
+    const hwnd = getWindowHwnd()
+    if (hwnd) runEmbedTool(hwnd, 'detach')
+  }
 })
 
 app.on('activate', () => {

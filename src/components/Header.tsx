@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { useSettings } from '@/context/SettingsContext'
-import { Pin, PinOff, Sun, Moon, Minimize2, X, Settings2, PanelBottomClose, PanelBottom, MousePointerClick, PushPin } from 'lucide-react'
+import { Pin, PinOff, Sun, Moon, Minimize2, X, Settings2, PanelBottomClose, PanelBottom, MousePointerClick, Anchor, PanelTop } from 'lucide-react'
 
 interface HeaderProps {
   showSettings: boolean
@@ -8,7 +8,7 @@ interface HeaderProps {
 }
 
 export function Header({ showSettings, onToggleSettings }: HeaderProps) {
-  const { settings, updateSettings, toggleTaskbarPinned, toggleMouseThrough } = useSettings()
+  const { settings, updateSettings, toggleTaskbarPinned, toggleMouseThrough, toggleTaskbarMode } = useSettings()
   const preferReducedMotion = useReducedMotion() ?? false
   const isMinimal = settings.viewMode === 'minimal'
 
@@ -59,7 +59,18 @@ export function Header({ showSettings, onToggleSettings }: HeaderProps) {
             compact={isMinimal}
             preferReducedMotion={preferReducedMotion}
           >
-            <PushPin className={isMinimal ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
+            <Anchor className={isMinimal ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
+          </IconButton>
+
+          {/* 任务栏显示（类似 TrafficMonitor） */}
+          <IconButton
+            onClick={toggleTaskbarMode}
+            active={settings.taskbarMode}
+            tooltip={settings.taskbarMode ? '退出任务栏显示' : '任务栏显示余额（类似 TrafficMonitor）'}
+            compact={isMinimal}
+            preferReducedMotion={preferReducedMotion}
+          >
+            <PanelTop className={isMinimal ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
           </IconButton>
 
           {/* 鼠标穿透 */}

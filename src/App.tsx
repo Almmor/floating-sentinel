@@ -2,6 +2,7 @@ import { useBalance } from '@/hooks/useBalance'
 import { useUsage } from '@/hooks/useUsage'
 import { useAutoRefresh } from '@/hooks/useAutoRefresh'
 import { useSettings } from '@/context/SettingsContext'
+import { PROVIDERS } from '@/types'
 import { Header } from '@/components/Header'
 import { SettingsPanel } from '@/components/SettingsPanel'
 import { BalanceCard } from '@/components/BalanceCard'
@@ -35,6 +36,7 @@ export default function App() {
   const viewMode = settings.viewMode
   const isMinimal = viewMode === 'minimal'
   const isCompact = viewMode === 'compact'
+  const isTaskbarMode = settings.taskbarMode
   const hasUsage = usage.summary && usage.summary.totalTokens > 0
   const isCustom = settings.style !== 'default'
 
@@ -282,41 +284,91 @@ export default function App() {
     </div>
   )
 
+  // 任务栏模式：极简横向余额条（类似 TrafficMonitor）
+  const taskbarBar = (
+    <div
+      className="h-full w-full flex items-center gap-2 px-2 overflow-hidden select-none"
+      style={{
+        background: 'transparent',
+        WebkitAppRegion: 'drag',
+      } as React.CSSProperties}
+    >
+      {sortedBalances.length === 0 ? (
+        <span className="text-[10px] text-[rgb(var(--text-tertiary))] whitespace-nowrap">API Monitor</span>
+      ) : (
+        sortedBalances.map(acct => {
+          const total = (acct.data || []).reduce((s, b) => s + (parseFloat(b.total_balance) || 0), 0)
+          const meta = PROVIDERS[acct.provider]
+          return (
+            <div key={acct.accountId} className="flex items-center gap-1 whitespace-nowrap">
+              <span
+                className="text-[8px] px-1 py-px rounded font-semibold text-white/90 leading-tight"
+                style={{ backgroundColor: meta?.color || '#3b82f6' }}
+              >
+                {meta?.name || acct.provider}
+              </span>
+              {acct.loading ? (
+                <span className="skeleton inline-block w-8 h-2.5" />
+              ) : acct.error ? (
+                <span className="text-[9px] text-red-500 font-medium">--</span>
+              ) : meta?.showBalance === false ? (
+                <span className={`text-[9px] font-semibold ${acct.isAvailable ? 'text-emerald-500' : 'text-red-500'}`}>
+                  {acct.isAvailable ? '可用' : '不可用'}
+                </span>
+              ) : (
+                <span className="text-[10px] font-bold leading-tight" style={{ color: `rgb(var(--accent))` }}>
+                  ¥{total.toFixed(2)}
+                </span>
+              )}
+            </div>
+          )
+        })
+      )}
+      {loading && <span className="w-2 h-2 rounded-full bg-[rgb(var(--accent))] animate-pulse flex-shrink-0" />}
+    </div>
+  )
+
   return (
     <div
       className="h-screen flex flex-col overflow-hidden relative"
       style={{
-        background: isCustom ? 'rgb(var(--surface))' : (settings.darkMode ? 'rgb(13 15 20 / 0.92)' : 'rgb(248 249 251 / 0.88)'),
-        backdropFilter: isCustom ? 'none' : 'blur(24px)',
-        WebkitBackdropFilter: isCustom ? 'none' : 'blur(24px)',
+        background: isTaskbarMode ? 'transparent' : (isCustom ? 'rgb(var(--surface))' : (settings.darkMode ? 'rgb(13 15 20 / 0.92)' : 'rgb(248 249 251 / 0.88)')),
+        backdropFilter: isTaskbarMode ? 'none' : (isCustom ? 'none' : 'blur(24px)'),
+        WebkitBackdropFilter: isTaskbarMode ? 'none' : (isCustom ? 'none' : 'blur(24px)'),
         color: isCustom ? 'rgb(var(--text-primary))' : `var(--tw-text, ${settings.darkMode ? '#ededf2' : '#0f0f14'})`,
       }}
     >
-      {!isMinimal && !showSettings && (
-        <div className="h-px bg-gradient-to-r from-transparent via-[rgb(var(--accent)/0.3)] to-transparent" />
-      )}
-      <Header
-        showSettings={showSettings}
-        onToggleSettings={() => setShowSettings(!showSettings)}
-      />
-      {showSettings && !isMinimal ? (
-        <div className="flex flex-1 overflow-hidden min-h-0">
-          <div className="w-[340px] flex-shrink-0 px-3 py-2 overflow-hidden">
-            <SettingsPanel onClose={() => {
-              setShowSettings(false)
-              setTimeout(() => window.electronAPI?.resizeWindow(420, 680), 100)
-            }} />
-          </div>
-          <div className="w-px bg-[rgb(var(--border-subtle)/0.08)] flex-shrink-0" />
-          <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-            {renderContent(true)}
-            {footerBar}
-          </div>
-        </div>
+      {isTaskbarMode ? (
+        taskbarBar
       ) : (
         <>
-          {renderContent(false)}
-          {footerBar}
+          {!isMinimal && !showSettings && (
+            <div className="h-px bg-gradient-to-r from-transparent via-[rgb(var(--accent)/0.3)] to-transparent" />
+          )}
+          <Header
+            showSettings={showSettings}
+            onToggleSettings={() => setShowSettings(!showSettings)}
+          />
+          {showSettings && !isMinimal ? (
+            <div className="flex flex-1 overflow-hidden min-h-0">
+              <div className="w-[340px] flex-shrink-0 px-3 py-2 overflow-hidden">
+                <SettingsPanel onClose={() => {
+                  setShowSettings(false)
+                  setTimeout(() => window.electronAPI?.resizeWindow(420, 680), 100)
+                }} />
+              </div>
+              <div className="w-px bg-[rgb(var(--border-subtle)/0.08)] flex-shrink-0" />
+              <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+                {renderContent(true)}
+                {footerBar}
+              </div>
+            </div>
+          ) : (
+            <>
+              {renderContent(false)}
+              {footerBar}
+            </>
+          )}
         </>
       )}
     </div>

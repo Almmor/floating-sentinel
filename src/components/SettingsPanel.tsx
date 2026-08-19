@@ -1,11 +1,11 @@
 import { motion } from 'framer-motion'
 import { useSettings } from '@/context/SettingsContext'
 import { PROVIDERS, type ProviderId } from '@/types'
-import { Plus, Trash2, Save, Download, Users, Check, Key, Info, Loader2, ChevronDown, Pencil, MousePointerClick, PushPin } from 'lucide-react'
+import { Plus, Trash2, Save, Download, Users, Check, Key, Info, Loader2, ChevronDown, Pencil, MousePointerClick, Anchor, PanelTop } from 'lucide-react'
 import { useState } from 'react'
 
 export function SettingsPanel({ onClose }: { onClose?: () => void }) {
-  const { settings, updateSettings, addAccount, removeAccount, updateAccount, saveToApp, exportToFile, loadFromFile, toggleTaskbarPinned, toggleMouseThrough } = useSettings()
+  const { settings, updateSettings, addAccount, removeAccount, updateAccount, saveToApp, exportToFile, toggleTaskbarPinned, toggleMouseThrough, toggleTaskbarMode } = useSettings()
   const [newLabel, setNewLabel] = useState('')
   const [newApiKey, setNewApiKey] = useState('')
   const [newSession, setNewSession] = useState('')
@@ -80,7 +80,7 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
         {/* 任务栏固定 */}
         <div className="flex items-center justify-between p-2 rounded-lg bg-[rgb(var(--surface)/0.3)] border border-[rgb(var(--border-subtle)/0.06)]">
           <div className="flex items-center gap-2">
-            <PushPin className="w-4 h-4 text-[rgb(var(--accent))]" />
+            <Anchor className="w-4 h-4 text-[rgb(var(--accent))]" />
             <div>
               <div className="text-xs font-medium text-[rgb(var(--text-primary))]">任务栏固定</div>
               <div className="text-[10px] text-[rgb(var(--text-tertiary))]">固定应用到Windows任务栏</div>
@@ -94,6 +94,28 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
             <motion.div
               className="toggle-thumb"
               animate={{ left: settings.taskbarPinned ? 'calc(100% - 1.125rem)' : '0.125rem' }}
+              transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+            />
+          </motion.button>
+        </div>
+
+        {/* 任务栏显示（类似 TrafficMonitor） */}
+        <div className="flex items-center justify-between p-2 rounded-lg bg-[rgb(var(--surface)/0.3)] border border-[rgb(var(--border-subtle)/0.06)]">
+          <div className="flex items-center gap-2">
+            <PanelTop className="w-4 h-4 text-[rgb(var(--accent))]" />
+            <div>
+              <div className="text-xs font-medium text-[rgb(var(--text-primary))]">任务栏显示</div>
+              <div className="text-[10px] text-[rgb(var(--text-tertiary))]">在任务栏上显示余额（类似 TrafficMonitor）</div>
+            </div>
+          </div>
+          <motion.button
+            whileTap={{ scale: 0.95 }}
+            onClick={toggleTaskbarMode}
+            className={`toggle-track ${settings.taskbarMode ? 'toggle-track-on' : 'toggle-track-off'}`}
+          >
+            <motion.div
+              className="toggle-thumb"
+              animate={{ left: settings.taskbarMode ? 'calc(100% - 1.125rem)' : '0.125rem' }}
               transition={{ type: 'spring', stiffness: 500, damping: 30 }}
             />
           </motion.button>

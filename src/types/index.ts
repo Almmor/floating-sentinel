@@ -122,6 +122,7 @@ export interface AppSettings {
   // Windows 特性
   taskbarPinned: boolean
   mouseThrough: boolean
+  taskbarMode: boolean
 }
 
 export interface ElectronAPI {
@@ -150,6 +151,9 @@ export interface ElectronAPI {
   // 鼠标穿透
   setMouseThrough: (through: boolean) => Promise<boolean>
   getMouseThrough: () => Promise<boolean>
+  // 任务栏显示模式（类似 TrafficMonitor）
+  setTaskbarMode: (enabled: boolean) => Promise<boolean>
+  getTaskbarMode: () => Promise<boolean>
 }
 
 declare global {

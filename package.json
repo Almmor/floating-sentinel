@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --project tsconfig.node.json && tsc && vite build && electron-builder",
-    "build:win": "tsc --project tsconfig.node.json && tsc && vite build && electron-builder --win",
+    "build:win": "tsc --project tsconfig.node.json && tsc && vite build && set CSC_IDENTITY_AUTO_DISCOVERY=false&& electron-builder --win",
     "preview": "vite preview",
     "lint": "eslint src --ext .ts,.tsx"
   },
@@ -35,14 +35,22 @@
   "build": {
     "appId": "com.floating.sentinel",
     "productName": "悬浮哨兵",
+    "publish": null,
     "directories": {
       "output": "release"
     },
+    "extraResources": [
+      {
+        "from": "resources/taskbar-embed.exe",
+        "to": "taskbar-embed.exe"
+      }
+    ],
     "win": {
       "target": [
         "nsis"
       ],
-      "icon": "resources/icon.png"
+      "icon": "resources/icon.ico",
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
